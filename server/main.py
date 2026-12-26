@@ -16,11 +16,28 @@ from .observability import (
     execute_async
 )
 
+import os
+from mcp.server.fastmcp import FastMCP
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
+MCP_PORT = int(
+    os.getenv("PORT", os.getenv("MCP_PORT", "8787"))
+)
+
 mcp = FastMCP(
     "Data Research Assistant",
-    host="0.0.0.0",
-    port=8787,
+    host=MCP_HOST,
+    port=MCP_PORT,
 )
+# mcp = FastMCP(
+#     "Data Research Assistant",
+#     host="0.0.0.0",
+#     port=8787,
+# )
 
 
 @mcp.tool()
