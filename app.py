@@ -21,6 +21,12 @@ from server.skill_registry import (
 
 from server.observability import execute_sync, execute_async
 
+import spaces
+
+@spaces.GPU(duration=10)
+def zerogpu_startup_check():
+    """Registered ZeroGPU handler; not used by research tools."""
+    return "ZeroGPU handler registered."
 
 # --------------------------------------------------
 # MCP TOOL 1: List Skills
@@ -217,6 +223,16 @@ with gr.Blocks(title="Data Research Assistant") as demo:
     gr.api(validate_research_package)
     gr.api(summarize_findings)
     gr.api(create_research_report)
+
+    # ZeroGPU startup compatibility
+    hidden_button = gr.Button(visible=False)
+    hidden_output = gr.Textbox(visible=False)
+
+    hidden_button.click(
+        fn=zerogpu_startup_check,
+        inputs=[],
+        outputs=hidden_output,
+    )
 
 
 if __name__ == "__main__":
