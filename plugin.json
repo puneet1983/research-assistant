@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "data-research-assistant",
+  "version": "0.1.0",
+  "description": "Research a topic using web sources, assess evidence, summarize findings, and create structured reports."
+}

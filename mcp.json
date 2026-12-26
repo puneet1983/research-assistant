@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "data_research": {
+      "type": "http",
+      "url": "https://YOUR_PUBLIC_HOST.example/mcp",
+      "auth": {
+        "type": "none"
+      }
+    }
+  }
+}
