@@ -4,5 +4,6 @@ __pycache__/
 .env
 *.py[cod]
 dist/
+/data/*.db
 
 node_modules/
