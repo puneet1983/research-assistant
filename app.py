@@ -23,7 +23,8 @@ from server.skill_registry import (
 
 from server.observability import execute_sync, execute_async
 
-from server.config import config_value\n\nimport spaces
+from server.config import config_value
+import spaces
 
 @spaces.GPU(duration=10)
 def zerogpu_startup_check():
