@@ -14,10 +14,10 @@ def model_name() -> str:
 
 
 def chat_json(system_prompt: str, user_prompt: str, max_tokens: int = 1200) -> dict:
-    token_env = config_value("llm", "token_env", "HF_TOKEN")
+    token_env = config_value("llm", "token_env", "helmnet_app")
     token = os.getenv(token_env) or os.getenv("HUGGINGFACEHUB_API_TOKEN")
     if not token:
-        raise RuntimeError("HF_TOKEN is not configured in the Space secrets.")
+        raise RuntimeError("helmnet_app is not configured in the Space secrets.")
     client = InferenceClient(model=model_name(), token=token, timeout=float(config_value("llm", "timeout_seconds", 60)))
     response = client.chat_completion(
         messages=[
