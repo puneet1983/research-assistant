@@ -249,14 +249,17 @@ async def run_chat_discovery(message, history, jurisdiction, max_sources):
         summary = data.get("discovery_summary", {})
         sources = data.get("discovered_sources", [])
 
+        evaluation = data.get("evaluation", {})
+        evaluation_status = evaluation.get("status", "not_evaluated")
+        evaluation_score = evaluation.get("score", "N/A")
         response = (
-            f"### Discovery run completed for **{message}**\n\n"
-            f"- Search queries: **{summary.get('query_count', 0)}**\n"
-            f"- Candidate sources: **{summary.get('candidate_source_count', 0)}**\n"
-            f"- Sources fetched: **{summary.get('fetched_source_count', 0)}**\n"
-            f"- Fetch failures: **{summary.get('failed_source_count', 0)}**\n\n"
-            "The LangGraph Discovery Agent planned searches, acquired public sources and registered evidence. "
-            "Identity resolution and detailed profile extraction remain subsequent stages."
+            f"### Discovery execution for **{message}**\\n\\n"
+            f"- Evaluation: **{evaluation_status}** (score: **{evaluation_score}/100**)\\n"
+            f"- Search queries: **{summary.get('query_count', 0)}**\\n"
+            f"- Candidate sources: **{summary.get('candidate_source_count', 0)}**\\n"
+            f"- Sources fetched: **{summary.get('fetched_source_count', 0)}**\\n"
+            f"- Fetch failures: **{summary.get('failed_source_count', 0)}**\\n\\n"
+            "The evaluation result is a deterministic first-pass quality check. Semantic source relevance and legal-entity identity are not yet independently verified."
         )
 
         source_rows = [
