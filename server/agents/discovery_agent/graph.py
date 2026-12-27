@@ -17,6 +17,7 @@ from server.llm.huggingface_provider import chat_json, model_name
 from server.config import config_value
 from server.research import search_research_sources, fetch_source
 from server.evidence import register_evidence
+from server.evaluation.discovery_evaluator import evaluate_discovery_output
 
 MAX_QUERIES = int(config_value("discovery", "max_queries", 10))
 MAX_RESULTS_PER_QUERY = int(config_value("discovery", "max_results_per_query", 5))
@@ -113,7 +114,18 @@ async def search_node(state: DiscoveryState) -> dict:
                 "retrieval_status": "not_fetched",
             }
     candidates = sorted(unique.values(), key=lambda x: x["source_type"] != "government_or_regulatory")
-    return {"search_results": results, "candidates": candidates[:state.get("max_sources", MAX_FETCHES)]}
+    diagnostics = {
+        "attempted_query_count": len(results),
+        "successful_query_count": sum(1 for item in results if not item.get("error")),
+        "failed_query_count": sum(1 for item in results if item.get("error")),
+        "query_results": [
+            {"query": item.get("query", ""), "status": "error" if item.get("error") else "success",
+             "result_count": len(item.get("results", [])), "error": item.get("error", "")}
+            for item in results
+        ],
+    }
+    return {"search_results": results, "search_diagnostics": diagnostics,
+            "candidates": candidates[:state.get("max_sources", MAX_FETCHES)]}
 
 
 async def acquire_node(state: DiscoveryState) -> dict:
@@ -159,7 +171,9 @@ def package_node(state: DiscoveryState) -> dict:
         "missing_fields": ["legal_name", "jurisdiction", "registration_number", "website_url", "LEI", "ticker", "ISIN"],
         "confidence": "low",
         "discovery_summary": {"query_count": len(state.get("queries", [])), "candidate_source_count": len(sources),
-                              "fetched_source_count": len(docs), "failed_source_count": len(state.get("failures", []))},
+                              "fetched_source_count": len(docs), "failed_source_count": len(state.get("failures", [])),
+                              "max_sources": state.get("max_sources", MAX_FETCHES)},
+        "search_diagnostics": state.get("search_diagnostics", {}),
         "execution_metadata": {"agent": "company_discovery", "execution_id": state["execution_id"],
                                "model": model_name(), "planner_mode": state.get("planner_mode"),
                                "planner_error": state.get("planner_error", ""), "completed_at": _now()},
@@ -171,17 +185,25 @@ def package_node(state: DiscoveryState) -> dict:
     }}
 
 
+def evaluate_node(state: DiscoveryState) -> dict:
+    """Run the independent AQEF gate after packaging the discovery result."""
+    output = state.get("output", {})
+    evaluation = evaluate_discovery_output(output)
+    return {"output": {**output, "evaluation": evaluation}}
+
 def _build_graph():
     graph = StateGraph(DiscoveryState)
     graph.add_node("plan", plan_node)
     graph.add_node("search", search_node)
     graph.add_node("acquire", acquire_node)
     graph.add_node("package", package_node)
+    graph.add_node("evaluate", evaluate_node)
     graph.add_edge(START, "plan")
     graph.add_edge("plan", "search")
     graph.add_edge("search", "acquire")
     graph.add_edge("acquire", "package")
-    graph.add_edge("package", END)
+    graph.add_edge("package", "evaluate")
+    graph.add_edge("evaluate", END)
     return graph.compile()
 
 
