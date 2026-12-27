@@ -8,11 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from .config import config_value
 
-DB_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "data"
-    / "audit.db"
-)
+DB_PATH = Path(os.getenv("AUDIT_DB_PATH", str(config_value("observability", "database_path", Path(__file__).resolve().parent.parent / "data" / "audit.db")))).expanduser().resolve()
 
 
 def utc_now():
