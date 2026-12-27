@@ -8,4 +8,4 @@ httpx
 beautifulsoup4
 pydantic
 python-dotenv
-gradio[mcp]>=5.0.0
+gradio[mcp]>=5.0.0,<6.0.0
