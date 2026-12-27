@@ -227,26 +227,153 @@ async def discover_company(
 # Gradio Application and MCP Registration
 # --------------------------------------------------
 
+async def run_chat_discovery(message, history, jurisdiction, max_sources):
+    """Run the existing company-discovery workflow from the chat workspace."""
+    history = list(history or [])
+    message = (message or "").strip()
+
+    if not message:
+        return history, [], {}, {}, "Enter a company name to start discovery.", ""
+
+    history.append({"role": "user", "content": message})
+
+    try:
+        result = await discover_company(
+            company_name=message,
+            jurisdiction=jurisdiction or "",
+            max_sources=int(max_sources),
+        )
+
+        data = result.get("data", {})
+        summary = data.get("discovery_summary", {})
+        sources = data.get("discovered_sources", [])
+
+        response = (
+            f"### Discovery run completed for **{message}**\n\n"
+            f"- Search queries: **{summary.get('query_count', 0)}**\n"
+            f"- Candidate sources: **{summary.get('candidate_source_count', 0)}**\n"
+            f"- Sources fetched: **{summary.get('fetched_source_count', 0)}**\n"
+            f"- Fetch failures: **{summary.get('failed_source_count', 0)}**\n\n"
+            "The current discovery workflow collects source material and stores evidence. "
+            "Company-field extraction and identity verification will be added in the next agent-runtime step."
+        )
+
+        source_rows = [
+            [
+                item.get("title", ""),
+                item.get("url", ""),
+                item.get("source_type", ""),
+                item.get("retrieval_status", ""),
+                item.get("evidence_id", ""),
+            ]
+            for item in sources
+        ]
+
+        history.append({"role": "assistant", "content": response})
+        return (
+            history,
+            source_rows,
+            data.get("company_profile", {}),
+            result.get("provenance", {}),
+            f"Execution status: {result.get('status', 'unknown')}",
+            "",
+        )
+
+    except Exception as exc:
+        history.append({
+            "role": "assistant",
+            "content": f"Discovery could not be completed: {type(exc).__name__}: {exc}",
+        })
+        return history, [], {}, {}, "Discovery failed. Check the execution details and server logs.", ""
+
+
 with gr.Blocks(title="Data Research Assistant") as demo:
 
     gr.Markdown(
         """
         # Data Research Assistant
+        ### Agentic data acquisition workspace
 
-        MCP-powered research and evidence management platform.
-
-        **Available capabilities**
-        - Research source discovery
-        - Source extraction
-        - Evidence registration
-        - Research validation
-        - Findings summarization
-        - Report generation
-        - Research skill management
+        Discover company information, inspect source material and track evidence.
         """
     )
 
-    # Register all eight functions as Gradio API endpoints.
+    with gr.Row():
+        with gr.Column(scale=1, min_width=230):
+            gr.Markdown("### New discovery")
+            jurisdiction_input = gr.Textbox(
+                label="Jurisdiction (optional)",
+                placeholder="e.g. India, United Kingdom, United States",
+            )
+            max_sources_input = gr.Slider(
+                minimum=1,
+                maximum=12,
+                value=8,
+                step=1,
+                label="Maximum sources to retrieve",
+            )
+            gr.Markdown(
+                "Enter a company name in the conversation. "
+                "The current workflow searches public sources and registers retrieved evidence."
+            )
+
+        with gr.Column(scale=3):
+            chat = gr.Chatbot(
+                label="Research conversation",
+                type="messages",
+                height=390,
+                placeholder="Enter a company name to begin, for example: Infosys",
+            )
+            with gr.Row():
+                message_input = gr.Textbox(
+                    label="Company name",
+                    placeholder="Enter a company name and press Enter",
+                    scale=5,
+                    lines=1,
+                )
+                submit_button = gr.Button("Start discovery", variant="primary", scale=1)
+
+    with gr.Tabs():
+        with gr.Tab("Sources"):
+            source_table = gr.Dataframe(
+                headers=["Title", "URL", "Source type", "Retrieval status", "Evidence ID"],
+                datatype=["str", "str", "str", "str", "str"],
+                label="Discovered sources",
+                interactive=False,
+                wrap=True,
+            )
+        with gr.Tab("Company profile"):
+            profile_output = gr.JSON(label="Extracted company profile")
+        with gr.Tab("Execution trace"):
+            status_output = gr.Markdown("No discovery execution yet.")
+            provenance_output = gr.JSON(label="Execution provenance")
+
+    submit_button.click(
+        fn=run_chat_discovery,
+        inputs=[message_input, chat, jurisdiction_input, max_sources_input],
+        outputs=[
+            chat,
+            source_table,
+            profile_output,
+            provenance_output,
+            status_output,
+            message_input,
+        ],
+    )
+    message_input.submit(
+        fn=run_chat_discovery,
+        inputs=[message_input, chat, jurisdiction_input, max_sources_input],
+        outputs=[
+            chat,
+            source_table,
+            profile_output,
+            provenance_output,
+            status_output,
+            message_input,
+        ],
+    )
+
+    # Keep the existing MCP tool interface available for connected clients.
     gr.api(list_skills)
     gr.api(load_skill)
     gr.api(search_research_sources)
