@@ -13,14 +13,15 @@ from urllib.parse import urlparse
 
 from langgraph.graph import StateGraph, START, END
 
-from server.llm.huggingface_provider import chat_json, model_name\nfrom server.config import config_value
+from server.llm.huggingface_provider import chat_json, model_name
+from server.config import config_value
 from server.research import search_research_sources, fetch_source
 from server.evidence import register_evidence
 
-MAX_QUERIES = 10
-MAX_RESULTS_PER_QUERY = 5
-MAX_CONCURRENT_FETCHES = 3
-MAX_FETCHES = 12
+MAX_QUERIES = int(config_value("discovery", "max_queries", 10))
+MAX_RESULTS_PER_QUERY = int(config_value("discovery", "max_results_per_query", 5))
+MAX_CONCURRENT_FETCHES = int(config_value("discovery", "max_concurrent_fetches", 3))
+MAX_FETCHES = int(config_value("discovery", "max_sources", 12))
 
 
 def _now() -> str:
