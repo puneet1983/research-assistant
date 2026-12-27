@@ -12,7 +12,7 @@ SKILL_CATALOG = {
         "description": "Coordinates the complete research workflow.",
         "path": "research-orchestrator/SKILL.md",
     },
-    "company-discovery": {
+    "discovery": {
         "title": "Company Discovery",
         "description": "Finds and prioritizes candidate research sources.",
         "path": "company-discovery/SKILL.md",
