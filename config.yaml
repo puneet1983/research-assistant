@@ -50,3 +50,8 @@ ui:
   port_env: PORT
   default_port: 7860
   title: Data Research Assistant
+
+evaluation:
+  database_path: ./data/evaluation.db
+  pass_threshold: 85
+  conditional_threshold: 70
