@@ -8,11 +8,13 @@ import re
 import httpx
 from bs4 import BeautifulSoup
 
-from .safety import validate_public_http_url\nfrom .config import config_value
+from .safety import validate_public_http_url
+from .config import config_value
 
-TIMEOUT = 20.0
-MAX_PAGE_CHARS = 20_000
-USER_AGENT = "DataResearchAssistant/0.1 (research demo)"
+TIMEOUT = float(config_value("search", "timeout_seconds", 20))
+FETCH_TIMEOUT = float(config_value("retrieval", "timeout_seconds", 20))
+MAX_PAGE_CHARS = int(config_value("retrieval", "max_page_chars", 20_000))
+USER_AGENT = config_value("search", "user_agent", "DataResearchAssistant/0.1")
 
 
 @dataclass
