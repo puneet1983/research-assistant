@@ -3,20 +3,20 @@ from __future__ import annotations
 
 import json
 import os
-from huggingface_hub import InferenceClient
+from huggingface_hub import InferenceClient\nfrom server.config import config_value
 
 DEFAULT_MODEL = "Qwen/Qwen2.5-7B-Instruct"
 
 
 def model_name() -> str:
-    return os.getenv("DISCOVERY_LLM_MODEL", DEFAULT_MODEL)
+    return os.getenv("DISCOVERY_LLM_MODEL", config_value("llm", "model", DEFAULT_MODEL))
 
 
 def chat_json(system_prompt: str, user_prompt: str, max_tokens: int = 1200) -> dict:
-    token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN")
+    token_env = config_value("llm", "token_env", "HF_TOKEN")\n    token = os.getenv(token_env) or os.getenv("HUGGINGFACEHUB_API_TOKEN")
     if not token:
         raise RuntimeError("HF_TOKEN is not configured in the Space secrets.")
-    client = InferenceClient(model=model_name(), token=token, timeout=60)
+    client = InferenceClient(model=model_name(), token=token, timeout=float(config_value("llm", "timeout_seconds", 60)))
     response = client.chat_completion(
         messages=[
             {"role": "system", "content": system_prompt},
