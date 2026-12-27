@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 from langgraph.graph import StateGraph, START, END
 
-from server.llm.huggingface_provider import chat_json, model_name
+from server.llm.huggingface_provider import chat_json, model_name\nfrom server.config import config_value
 from server.research import search_research_sources, fetch_source
 from server.evidence import register_evidence
 
