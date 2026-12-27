@@ -1,4 +1,5 @@
 from mcp.server.fastmcp import FastMCP
+from .company_discovery import discover_company as run_company_discovery
 
 from .research import (
     create_research_report as build_report,
@@ -134,6 +135,31 @@ def create_research_report(
 ) -> dict:
     """Generate a structured Markdown report from supplied research findings."""
     return build_report(topic=topic, findings=findings, audience=audience)
+
+
+@mcp.tool()
+async def discover_company(
+    company_name: str,
+    jurisdiction: str = "",
+    max_sources: int = 12,
+) -> dict:
+    """
+    Discover company information using public sources.
+
+    Args:
+        company_name: Company name.
+        jurisdiction: Optional country or jurisdiction.
+        max_sources: Maximum unique sources to fetch.
+    """
+
+    return await execute_async(
+        tool_name="discover_company",
+        operation=run_company_discovery,
+        source_system="Company Discovery",
+        company_name=company_name,
+        jurisdiction=jurisdiction,
+        max_sources=max_sources,
+    )
 
 
 if __name__ == "__main__":

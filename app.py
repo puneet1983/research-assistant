@@ -2,6 +2,8 @@
 import os
 import gradio as gr
 
+from server.company_discovery import discover_company as run_company_discovery
+
 from server.research import (
     search_research_sources as search_sources,
     fetch_source as fetch_page,
@@ -192,6 +194,36 @@ def create_research_report(
 
 
 # --------------------------------------------------
+# MCP TOOL 9: Discover Company
+# --------------------------------------------------
+
+async def discover_company(
+    company_name: str,
+    jurisdiction: str = "",
+    max_sources: int = 12,
+) -> dict:
+    """
+    Discover company information from a company name.
+
+    Searches for legal identity, official website, registration,
+    exchange listing, business profile, leadership and financial sources.
+
+    Args:
+        company_name: Company name supplied by the user.
+        jurisdiction: Optional country or jurisdiction.
+        max_sources: Maximum unique public sources to fetch.
+    """
+
+    return await execute_async(
+        tool_name="discover_company",
+        operation=run_company_discovery,
+        source_system="Company Discovery",
+        company_name=company_name,
+        jurisdiction=jurisdiction,
+        max_sources=max_sources,
+    )
+
+# --------------------------------------------------
 # Gradio Application and MCP Registration
 # --------------------------------------------------
 
@@ -223,6 +255,7 @@ with gr.Blocks(title="Data Research Assistant") as demo:
     gr.api(validate_research_package)
     gr.api(summarize_findings)
     gr.api(create_research_report)
+    gr.api(discover_company)
 
     # ZeroGPU startup compatibility
     hidden_button = gr.Button(visible=False)
