@@ -320,7 +320,6 @@ with gr.Blocks(title="Data Research Assistant") as demo:
         with gr.Column(scale=3):
             chat = gr.Chatbot(
                 label="Research conversation",
-                type="messages",
                 height=390,
                 placeholder="Enter a company name to begin, for example: Infosys",
             )
