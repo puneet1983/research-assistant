@@ -1,0 +1,7 @@
+Dimension,How to evaluate,Score 0,Score 1,Score 2,Score 3
+Search coverage,Breadth and relevance of discovered sources.,No useful sources,Few relevant sources,Good coverage with some gaps,"Broad relevant coverage"
+Source quality,Presence of official or regulatory sources and justified classification.,No credible sources,Mostly generic sources,Some authoritative sources,Strong authoritative coverage
+Evidence acquisition,Successful fetches evidence IDs and hashes.,No evidence captured,Major fetch failures,Most sources fetched,Reliable acquisition and traceability
+Identity handling,Correct handling of ambiguity and unsupported assumptions.,Wrong identity asserted,Ambiguity poorly handled,Unresolved but safe,Identity well-supported and clearly qualified
+Gap awareness,Missing fields and limitations explicitly surfaced.,No gaps shown,Incomplete gaps,Most gaps identified,"Clear actionable gap reporting"
+Adaptive value,Whether follow-up searches target observed gaps and add useful sources.,No useful adaptation,Queries change but add little,Adds useful coverage,Materially improves coverage without noise
