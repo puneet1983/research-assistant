@@ -9,4 +9,4 @@ beautifulsoup4
 pydantic
 python-dotenv
 gradio[mcp]>=6.0.0
-PyYAML>=6.0,<7.0\n
+PyYAML>=6.0,<7.0
