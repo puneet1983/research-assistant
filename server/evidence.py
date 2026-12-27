@@ -5,7 +5,8 @@ import json
 import os
 import sqlite3
 from datetime import datetime, timezone
-from pathlib import Path\nfrom .config import config_value
+from pathlib import Path
+from .config import config_value
 from typing import Any
 
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "evidence.db"
