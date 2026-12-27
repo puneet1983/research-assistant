@@ -2,7 +2,7 @@
 import os
 import gradio as gr
 
-from server.company_discovery import discover_company as run_company_discovery
+from server.agents.discovery_agent import discover_company_with_agent as run_company_discovery
 
 from server.research import (
     search_research_sources as search_sources,
@@ -254,8 +254,8 @@ async def run_chat_discovery(message, history, jurisdiction, max_sources):
             f"- Candidate sources: **{summary.get('candidate_source_count', 0)}**\n"
             f"- Sources fetched: **{summary.get('fetched_source_count', 0)}**\n"
             f"- Fetch failures: **{summary.get('failed_source_count', 0)}**\n\n"
-            "The current discovery workflow collects source material and stores evidence. "
-            "Company-field extraction and identity verification will be added in the next agent-runtime step."
+            "The LangGraph Discovery Agent planned searches, acquired public sources and registered evidence. "
+            "Identity resolution and detailed profile extraction remain subsequent stages."
         )
 
         source_rows = [
@@ -342,7 +342,7 @@ with gr.Blocks(title="Data Research Assistant") as demo:
                 wrap=True,
             )
         with gr.Tab("Company profile"):
-            profile_output = gr.JSON(label="Extracted company profile")
+            profile_output = gr.JSON(label="Discovery profile (identity not yet verified)")
         with gr.Tab("Execution trace"):
             status_output = gr.Markdown("No discovery execution yet.")
             provenance_output = gr.JSON(label="Execution provenance")
