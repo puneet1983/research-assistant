@@ -27,8 +27,8 @@ def chat_json(system_prompt: str, user_prompt: str, max_tokens: int = 1200) -> d
     )
     content = response.choices[0].message.content or ""
     content = content.strip()
-    if content.startswith("\\```"):
-        content = content.split("\\```", 2)[1]
+    if content.startswith("```"):
+        content = content.split("```", 2)[1]
         if content.lstrip().startswith("json"):
             content = content.lstrip()[4:]
     start, end = content.find("{"), content.rfind("}")
