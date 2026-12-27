@@ -5,7 +5,7 @@ import json
 import os
 import sqlite3
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path\nfrom .config import config_value
 from typing import Any
 
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "evidence.db"
@@ -13,7 +13,7 @@ MAX_EVIDENCE_CHARS = 20_000
 
 
 def _db_path() -> Path:
-    return Path(os.getenv("EVIDENCE_DB_PATH", str(DEFAULT_DB))).expanduser().resolve()
+    return Path(os.getenv("EVIDENCE_DB_PATH", str(config_value("evidence", "database_path", str(DEFAULT_DB))))).expanduser().resolve()
 
 
 def _connect() -> sqlite3.Connection:
