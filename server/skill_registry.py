@@ -55,6 +55,9 @@ def list_skills() -> dict:
 def load_skill(name: str) -> dict:
     """Load one allow-listed SKILL.md and return its instructions as text."""
     normalized = name.strip().lower()
+    # Backward-compatible alias for callers using the original folder name.
+    if normalized == "company-discovery":
+        normalized = "discovery"
     if normalized not in SKILL_CATALOG:
         raise ValueError(
             f"Unknown skill '{name}'. Available skills: {', '.join(SKILL_CATALOG)}"
