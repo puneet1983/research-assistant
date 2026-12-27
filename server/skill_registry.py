@@ -69,7 +69,8 @@ def load_skill(name: str) -> dict:
     if not path.is_file():
         raise FileNotFoundError(f"Skill file is missing: {normalized}")
 
-    content = path.read_text(encoding="utf-8")
+    # Normalize leading whitespace so YAML front matter starts at byte zero.
+    content = path.read_text(encoding="utf-8").lstrip()
     if not content.strip():
         raise ValueError(f"Skill file is empty: {normalized}")
 
