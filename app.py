@@ -23,7 +23,7 @@ from server.skill_registry import (
 
 from server.observability import execute_sync, execute_async
 
-import spaces
+from server.config import config_value\n\nimport spaces
 
 @spaces.GPU(duration=10)
 def zerogpu_startup_check():
@@ -287,7 +287,7 @@ async def run_chat_discovery(message, history, jurisdiction, max_sources):
         return history, [], {}, {}, "Discovery failed. Check the execution details and server logs.", ""
 
 
-with gr.Blocks(title="Data Research Assistant") as demo:
+with gr.Blocks(title=config_value("ui", "title", "Data Research Assistant")) as demo:
 
     gr.Markdown(
         """
@@ -308,7 +308,7 @@ with gr.Blocks(title="Data Research Assistant") as demo:
             max_sources_input = gr.Slider(
                 minimum=1,
                 maximum=12,
-                value=8,
+                value=int(config_value("discovery", "default_max_sources", 8)),
                 step=1,
                 label="Maximum sources to retrieve",
             )
@@ -396,7 +396,7 @@ with gr.Blocks(title="Data Research Assistant") as demo:
 
 if __name__ == "__main__":
 
-    port = int(os.getenv("PORT", "7860"))
+    port = int(os.getenv(config_value("ui", "port_env", "PORT"), str(config_value("ui", "default_port", 7860))))
 
     demo.launch(
         server_name="0.0.0.0",
