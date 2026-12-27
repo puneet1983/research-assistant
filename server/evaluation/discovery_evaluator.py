@@ -26,7 +26,7 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
     checks = [
         check("input_contract", bool(company), 5, "A non-empty company name is required.", "critical"),
         check("search_execution", attempted > 0 and succeeded > 0, 10,
-              "At least one search query must return a provider response.", "high",
+              "At least one search query must return a provider response.", "critical",
               {"attempted": attempted, "succeeded": succeeded, "failed": errored}),
         check("discovery_coverage", len(sources) > 0, 15,
               "At least one candidate source should be discovered; zero results require investigation.", "high",
@@ -45,7 +45,7 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
         check("evidence_provenance", bool(documents) and all(
             bool(d.get("evidence_id")) and bool(d.get("url")) and bool(d.get("retrieved_at"))
             for d in documents), 10,
-            "Fetched documents must link to evidence IDs, URLs, and retrieval timestamps.", "high"),
+            "Fetched documents must link to evidence IDs, URLs, and retrieval timestamps.", "critical"),
         check("source_limit", len(sources) <= int(summary.get("max_sources") or max(len(sources), 1)), 5,
               "Candidate count must not exceed the configured source limit.", "critical"),
         check("search_diagnostics", len(diagnostics.get("query_results") or []) == queries, 5,
@@ -57,6 +57,12 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
         critical.append("Missing company name in Discovery Agent output.")
     if output.get("resolution_status") not in {"pending_verification", "ambiguous", "verified"}:
         critical.append("Unexpected or missing identity resolution state.")
+    # A failed critical check must override a numerically high aggregate score.
+    critical.extend(
+        f"Critical evaluation check failed: {item.check_id}."
+        for item in checks
+        if item.status == "failed" and item.severity == "critical"
+    )
     remediation = []
     if succeeded == 0:
         remediation.append("Inspect search provider errors and verify provider availability before changing query strategy.")
