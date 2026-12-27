@@ -8,7 +8,7 @@ import re
 import httpx
 from bs4 import BeautifulSoup
 
-from .safety import validate_public_http_url
+from .safety import validate_public_http_url\nfrom .config import config_value
 
 TIMEOUT = 20.0
 MAX_PAGE_CHARS = 20_000
@@ -75,7 +75,7 @@ async def fetch_source(url: str) -> dict:
     """Fetch a public webpage and extract readable text."""
     validate_public_http_url(url)
     headers = {"User-Agent": USER_AGENT}
-    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, headers=headers) as client:
+    async with httpx.AsyncClient(timeout=FETCH_TIMEOUT, follow_redirects=bool(config_value("retrieval", "follow_redirects", False)), headers=headers) as client:
         response = await client.get(url)
         response.raise_for_status()
 
