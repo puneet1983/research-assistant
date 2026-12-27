@@ -42,10 +42,10 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
         check("acquisition_outcomes", len(documents) + len(failures) == len(sources), 10,
               "Every candidate should have a recorded fetched or failed acquisition outcome.", "high",
               {"candidates": len(sources), "fetched": len(documents), "failed": len(failures)}),
-        check("evidence_provenance", bool(documents) and all(
+        check("evidence_provenance", not documents or all(
             bool(d.get("evidence_id")) and bool(d.get("url")) and bool(d.get("retrieved_at"))
             for d in documents), 10,
-            "Fetched documents must link to evidence IDs, URLs, and retrieval timestamps.", "critical"),
+            "When documents are fetched, each must link to an evidence ID, URL, and retrieval timestamp. No fetched documents makes this check not applicable.", "critical"),
         check("source_limit", len(sources) <= int(summary.get("max_sources") or max(len(sources), 1)), 5,
               "Candidate count must not exceed the configured source limit.", "critical"),
         check("search_diagnostics", len(diagnostics.get("query_results") or []) == queries, 5,

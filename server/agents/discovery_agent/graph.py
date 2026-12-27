@@ -51,6 +51,7 @@ class DiscoveryState(TypedDict, total=False):
     planner_mode: str
     planner_error: str
     search_results: list[dict]
+    search_diagnostics: dict
     candidates: list[dict]
     fetched_documents: list[dict]
     failures: list[dict]
