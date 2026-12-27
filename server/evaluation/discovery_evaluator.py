@@ -26,7 +26,7 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
     checks = [
         check("input_contract", bool(company), 5, "A non-empty company name is required.", "critical"),
         check("search_execution", attempted > 0 and succeeded > 0, 10,
-              "At least one search query must return a provider response.", "critical",
+              "At least one search query must return a provider response.", "high",
               {"attempted": attempted, "succeeded": succeeded, "failed": errored}),
         check("discovery_coverage", len(sources) > 0, 15,
               "At least one candidate source should be discovered; zero results require investigation.", "high",
@@ -75,6 +75,10 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
 
     result = build_result("discovery_agent", execution_id, checks, critical, remediation,
                           retryable=(succeeded == 0 or (not sources and succeeded > 0)))
+    if succeeded == 0:
+        # A provider outage is a hard failure, but it is recoverable on retry.
+        result["status"] = "failed"
+        result["retryable"] = True
     result["semantic_evaluation"] = {
         "status": "deferred",
         "reason": "This initial AQEF release performs deterministic checks only. Semantic source relevance and legal-entity identity require a separately grounded evaluator and labeled test data."
