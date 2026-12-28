@@ -86,19 +86,32 @@ def _build_queries(company_name: str) -> list[str]:
     ]
 
 
+
 async def _search_one(query: str) -> dict:
     try:
-        return await search_research_sources(
+        result = await search_research_sources(
             query=query,
-            limit=MAX_SEARCH_RESULTS_PER_QUERY,
+            limit=5,
         )
+
+        return {
+            "query": query,
+            "status": "success",
+            "results_returned": result.get("count", 0),
+            "results": result.get("results", []),
+            "provider": result.get("provider"),
+            "diagnostics": result.get("diagnostics", {}),
+        }
+
     except Exception as exc:
         return {
             "query": query,
-            "count": 0,
+            "status": "failed",
+            "results_returned": 0,
             "results": [],
             "error": str(exc),
         }
+
 
 
 async def _fetch_one(url: str, semaphore: asyncio.Semaphore):
@@ -153,8 +166,39 @@ async def discover_company(
     # -------------------------------------------------
 
     search_results = await asyncio.gather(
-        *[_search_one(query) for query in queries]
+        *[_search_one(query, limit=5) for query in queries]
     )
+
+    # Aggregate search execution metrics
+    successful_searches = sum(
+        1 for result in search_results
+        if result.get("status") == "success"
+    )
+
+    failed_searches = sum(
+        1 for result in search_results
+        if result.get("status") != "success"
+    )
+
+    total_results_returned = sum(
+        result.get("results_returned", 0)
+        for result in search_results
+    )
+
+    unique_urls = {
+        item["url"]
+        for result in search_results
+        for item in result.get("results", [])
+        if item.get("url")
+    }
+
+    search_metrics = {
+        "queries_generated": len(queries),
+        "successful_searches": successful_searches,
+        "failed_searches": failed_searches,
+        "total_results_returned": total_results_returned,
+        "unique_candidate_urls": len(unique_urls),
+    }
 
     # -------------------------------------------------
     # 2. Deduplicate URLs
@@ -259,6 +303,18 @@ async def discover_company(
     # -------------------------------------------------
 
     return {
+         "status": "success",
+        "company_name": company_name,
+
+        "search_metrics": search_metrics,
+
+        "candidate_sources": len(unique_urls),
+        "sources_fetched": len(fetched_results),
+        "evidence_registered": len(evidence),
+
+    "query_execution": search_results,
+
+
         "execution": {
             "workflow": "company_discovery",
             "company_name": company_name,
