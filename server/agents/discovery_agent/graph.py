@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import uuid
+import time
 from datetime import datetime, timezone
 from typing import TypedDict
 from urllib.parse import urlparse
@@ -30,7 +31,7 @@ def _stage(stage_id: str, started: float, metrics: dict, execution_status: str =
            fallback_used: bool = False, error: str = "") -> dict:
     return {"stage_id": stage_id, "execution_status": execution_status,
             "started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
-            "completed_at": _now(), "duration_ms": round((asyncio.get_running_loop().time() - started) * 1000, 2),
+            "completed_at": _now(), "duration_ms": round((time.perf_counter() - started) * 1000, 2),
             "metrics": metrics, "fallback_used": fallback_used, "error": error}
 
 
@@ -74,7 +75,7 @@ def _fallback_queries(company: str, jurisdiction: str) -> list[str]:
 
 
 async def plan_node(state: DiscoveryState) -> dict:
-    started = asyncio.get_running_loop().time()
+    started = time.perf_counter()
     company, jurisdiction = state["company_name"], state.get("jurisdiction", "")
     prompt = ("Create focused web search queries to discover a company's legal identity and authoritative public sources. "
               "Return JSON only: {\\\"queries\\\":[string,...]}. Use no more than 10 concise queries. Do not invent facts or URLs.")
