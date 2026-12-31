@@ -83,6 +83,8 @@ def evaluate_discovery_output(output: dict[str, Any], persist: bool = True) -> d
     critical = []
     if not company:
         critical.append("Missing company name in Discovery Agent output.")
+    if not sources:
+        critical.append("No candidate sources were discovered; Discovery Agent objective was not met.")
     if output.get("resolution_status") not in {"pending_verification", "ambiguous", "verified"}:
         critical.append("Unexpected or missing identity resolution state.")
     critical.extend(f"Critical evaluation check failed: {item.check_id}."
