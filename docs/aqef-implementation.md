@@ -1,80 +1,44 @@
-# AQEF Implementation Notes
+# AQEF Stage-Level Evaluation
 
-## Current implementation slice
+## Design
 
-The first AQEF implementation is integrated into the Discovery Agent.
+AQEF now distinguishes three dimensions:
+- **Execution lifecycle:** whether a stage ran, failed, was skipped or used a fallback.
+- **Stage quality:** whether the stage output met its stage-specific deterministic expectations.
+- **Agent quality:** whether the complete agent output met the agent-level acceptance checks.
 
-### Implemented
-- Shared evaluation result/check model in `server/evaluation/models.py`.
-- Shared score and decision policy in `server/evaluation/base.py`.
-- SQLite evaluation persistence in `server/evaluation/store.py`.
-- Deterministic Discovery Agent evaluator in `server/evaluation/discovery_evaluator.py`.
-- LangGraph evaluation node after discovery packaging.
-- Per-query search diagnostics in Discovery Agent output.
-- UI summary displays evaluation status and score.
-- Configurable pass and conditional thresholds in `config.yaml`.
-- Initial unit tests in `tests/test_aqef.py`.
+A successful agent execution does not imply successful quality evaluation. A planner fallback is recorded separately from the agent execution result.
 
-### Evaluation behavior
-The first version uses deterministic checks only. It checks:
-- Company input is present.
-- At least one search provider query returned successfully.
-- Candidate sources were discovered.
-- Candidate source IDs, URLs, classifications, and rationales are present.
-- Discovery explicitly defers identity verification.
-- Every candidate has a recorded acquisition outcome.
-- Fetched documents include evidence ID, URL, and retrieval timestamp.
-- Candidate count does not exceed the configured source limit.
-- Search diagnostics include an outcome for every planned query.
+## Discovery Agent stages
 
-The evaluator persists each result in the configured evaluation database. The output is attached as `evaluation` to the Discovery Agent result.
+The initial stage trace covers:
+1. Planning — query count, planner mode and fallback event.
+2. Search — attempted/successful/failed query counts and candidate count.
+3. Acquisition — candidate, fetched and failed counts.
+4. Packaging — candidate and document counts.
 
-### Important limitations
-- Semantic relevance of a source to the company is not yet independently evaluated.
-- Domain classification is heuristic and is not proof of source authority.
-- Legal entity identity is not resolved by this Discovery Agent stage.
-- No automatic remediation/retry loop is enabled yet. The evaluator reports retryability and remediation suggestions for the orchestrator or a later implementation.
-- Score weights and thresholds are initial defaults and must be calibrated against labeled test cases.
-- A passing deterministic score means structural checks passed; it does not mean that all discovered information is factually verified.
+Each stage record includes timestamps, duration, execution status, metrics, fallback flag and error text. AQEF attaches a separate `quality_evaluation` to every stage.
 
-## Configuration
+## Agent-level checks
 
-```yaml
-evaluation:
-  database_path: ./data/evaluation.db
-  pass_threshold: 85
-  conditional_threshold: 70
-```
+Checks that depend on candidate or document existence are now `not_applicable` when their prerequisite data does not exist. Not-applicable checks are excluded from the score denominator. The upstream discovery-coverage check remains failed when no candidate is found.
 
-Override the database path with `EVALUATION_DB_PATH`. Existing environment-specific configuration should keep the database outside ephemeral container storage when persistence is required.
+## Metadata contract
 
-## Run tests
+Planner metadata distinguishes configured and actual provider/model. If LLM planning falls back, the output identifies the deterministic planner as the actual provider and records the LLM failure as the fallback reason.
 
-From the repository root:
+## Current limitations
+
+- Stage quality rules are deterministic and intentionally small; semantic relevance is deferred.
+- Stage trace is currently persisted inside the agent evaluation JSON, not in a separate normalized stage table.
+- Search transport success and parsed-result success are separate metrics; the latter is represented by candidate count.
+- This increment does not implement automatic retries or orchestration decisions.
+
+## Tests
+
+Run:
 
 ```bash
-python -m pip install -r requirements.txt
 pytest -q tests/test_aqef.py
 pytest -q
 ```
-
-## Expected output fields
-
-Discovery output now includes:
-- `search_diagnostics.attempted_query_count`
-- `search_diagnostics.successful_query_count`
-- `search_diagnostics.failed_query_count`
-- `search_diagnostics.query_results[]`
-- `evaluation.status`
-- `evaluation.score`
-- `evaluation.checks[]`
-- `evaluation.remediation[]`
-- `evaluation.evaluation_id`
-
-## Next AQEF increments
-
-1. Execute the baseline discovery workbook cases and record actual outputs.
-2. Add semantic relevance checks grounded in source content and labeled examples.
-3. Add evaluator calibration and false-pass/false-fail measurement.
-4. Add orchestrator-enforced retry and conditional hand-off behavior.
-5. Add agent-specific evaluator implementations as subsequent agents are introduced.
