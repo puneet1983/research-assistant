@@ -159,7 +159,7 @@ async def acquire_node(state: DiscoveryState) -> dict:
 
 
 def package_node(state: DiscoveryState) -> dict:
-    started = asyncio.get_running_loop().time()
+    started = time.perf_counter()
     sources, docs = state.get("candidates", []), state.get("fetched_documents", [])
     trace = _stage("packaging", started, {"candidate_count": len(sources), "document_count": len(docs)})
     stage_trace = state.get("stage_trace", []) + [trace]
