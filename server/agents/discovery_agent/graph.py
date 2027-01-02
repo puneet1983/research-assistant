@@ -28,9 +28,10 @@ def _now() -> str:
 
 
 def _stage(stage_id: str, started: float, metrics: dict, execution_status: str = "completed",
-           fallback_used: bool = False, error: str = "") -> dict:
+           fallback_used: bool = False, error: str = "", started_at: str | None = None) -> dict:
+    """Build stage telemetry using wall-clock timestamps and monotonic durations."""
     return {"stage_id": stage_id, "execution_status": execution_status,
-            "started_at": datetime.fromtimestamp(started, timezone.utc).isoformat(),
+            "started_at": started_at or _now(),
             "completed_at": _now(), "duration_ms": round((time.perf_counter() - started) * 1000, 2),
             "metrics": metrics, "fallback_used": fallback_used, "error": error}
 
@@ -75,6 +76,7 @@ def _fallback_queries(company: str, jurisdiction: str) -> list[str]:
 
 
 async def plan_node(state: DiscoveryState) -> dict:
+    started_at = _now()
     started = time.perf_counter()
     company, jurisdiction = state["company_name"], state.get("jurisdiction", "")
     prompt = ("Create focused web search queries to discover a company's legal identity and authoritative public sources. "
@@ -93,12 +95,13 @@ async def plan_node(state: DiscoveryState) -> dict:
         queries = _fallback_queries(company, jurisdiction)
         mode, error = "deterministic_fallback", f"{type(exc).__name__}: {exc}"
     trace = _stage("planning", started, {"query_count": len(queries), "planner_mode": mode},
-                   fallback_used=(mode == "deterministic_fallback"), error=error)
+                   fallback_used=(mode == "deterministic_fallback"), error=error, started_at=started_at)
     return {"queries": queries, "planner_mode": mode, "planner_error": error, "stage_trace": [trace]}
 
 
 async def search_node(state: DiscoveryState) -> dict:
-    started = asyncio.get_running_loop().time()
+    started_at = _now()
+    started = time.perf_counter()
     async def one(query: str) -> dict:
         try:
             return await search_research_sources(query=query, limit=MAX_RESULTS_PER_QUERY)
@@ -122,13 +125,14 @@ async def search_node(state: DiscoveryState) -> dict:
         "query_results": [{"query": item.get("query", ""), "status": "error" if item.get("error") else "success",
                            "result_count": len(item.get("results", [])), "error": item.get("error", "")} for item in results]}
     trace = _stage("search", started, {"query_count": len(results), "successful_queries": diagnostics["successful_query_count"],
-                                        "failed_queries": diagnostics["failed_query_count"], "candidate_count": len(candidates)})
+                                        "failed_queries": diagnostics["failed_query_count"], "candidate_count": len(candidates)}, started_at=started_at)
     return {"search_results": results, "search_diagnostics": diagnostics,
             "candidates": candidates[:state.get("max_sources", MAX_FETCHES)], "stage_trace": state.get("stage_trace", []) + [trace]}
 
 
 async def acquire_node(state: DiscoveryState) -> dict:
-    started = asyncio.get_running_loop().time()
+    started_at = _now()
+    started = time.perf_counter()
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_FETCHES)
     async def one(candidate: dict):
         async with semaphore:
@@ -153,15 +157,17 @@ async def acquire_node(state: DiscoveryState) -> dict:
     documents, failures = [x[1] for x in results if x[1]], [x[2] for x in results if x[2]]
     trace = _stage("acquisition", started, {"candidate_count": len(state.get("candidates", [])),
         "fetched_count": len(documents), "failed_count": len(failures)},
-        execution_status="completed" if not failures or documents else ("skipped" if not results else "completed"))
+        execution_status="completed" if not failures or documents else ("skipped" if not results else "completed"),
+        started_at=started_at)
     return {"candidates": [x[0] for x in results], "fetched_documents": documents, "failures": failures,
             "stage_trace": state.get("stage_trace", []) + [trace]}
 
 
 def package_node(state: DiscoveryState) -> dict:
+    started_at = _now()
     started = time.perf_counter()
     sources, docs = state.get("candidates", []), state.get("fetched_documents", [])
-    trace = _stage("packaging", started, {"candidate_count": len(sources), "document_count": len(docs)})
+    trace = _stage("packaging", started, {"candidate_count": len(sources), "document_count": len(docs)}, started_at=started_at)
     stage_trace = state.get("stage_trace", []) + [trace]
     output = {
         "input_company_name": state["company_name"], "resolution_status": "pending_verification",
