@@ -1,5 +1,5 @@
 # Hugging Face Spaces / Option A: Gradio-hosted MCP application
-gradio[mcp]==6.34.0
+gradio[mcp]
 
 # Application runtime dependencies
 beautifulsoup4>=4.12,<5.0
