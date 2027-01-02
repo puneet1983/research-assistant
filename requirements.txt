@@ -6,10 +6,14 @@ beautifulsoup4>=4.12,<5.0
 httpx>=0.27,<1.0
 huggingface_hub>=0.30,<1.0
 langgraph
-pydantic
-python-dotenv
+pydantic>=2.7,<3.0
+python-dotenv>=1.0,<2.0
 PyYAML>=6.0,<7.0
 spaces==0.52.1
+
+# HTTP server
+uvicorn>=0.30,<1.0
+websockets>=10.4,<16.0
 
 # Test dependency
 pytest>=8.0,<9.0
